@@ -1,0 +1,908 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Güneş sistemi</title>
+<meta name="claude:search" content="Tozlu bir disk içinde dönen, sinematik ve etkileşimli bir Güneş sistemi. Sürükleyerek kamera döndürülür, kıstırarak ya da tekerlekle yaklaşılır, bir gezegene dokununca kamera ona uçar; zaman hızlandırılıp durdurulabilir. Gezegenler ve kayalar toza gerçek zamanlı gölge düşürür. Solar system simulation, space, WebGL, volumetric dust, protoplanetary disc.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500&display=swap">
+<style>
+:root{color-scheme:dark;--ink:#f6eadb;--dim:#cdbca6;--sun:#ffc56e;--l:max(20px,env(safe-area-inset-left,0px));--r:max(20px,env(safe-area-inset-right,0px));--t:max(18px,env(safe-area-inset-top,0px));--b:max(12px,env(safe-area-inset-bottom,0px))}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden;background:#050403;color:var(--ink);font:400 16px/1.45 Jost,Futura,"Century Gothic",system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#sahne{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;outline:0}
+#sahne.tut{cursor:grabbing}#sahne.sec{cursor:pointer}
+.ui{transition:opacity .9s}
+.sessiz .ui{opacity:0}
+.sessiz .ui *{pointer-events:none!important}
+#bilgi{position:fixed;left:0;top:0;right:0;padding:var(--t) var(--r) 56px var(--l);pointer-events:none;background:linear-gradient(#050403b8,#05040300)}
+h1{margin:0;font-size:clamp(32px,5.4vw,46px);font-weight:400;line-height:1.05;letter-spacing:-.01em}
+#bilgi p{margin:8px 0 0;max-width:34em;color:var(--dim);text-wrap:pretty}
+#alt{position:fixed;left:0;right:0;bottom:0;padding:64px var(--r) var(--b) var(--l);background:linear-gradient(#05040300,#050403c4);pointer-events:none;display:grid;justify-items:center;gap:2px}
+#alt>*{pointer-events:auto}
+#gok{display:flex;justify-content:center;width:100%;max-width:720px}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:2px solid var(--sun);outline-offset:2px;border-radius:8px}
+#gok button{flex:1 1 0;height:52px;display:grid;place-items:center;align-content:center;position:relative}
+#gok i{display:block;width:var(--s);height:var(--s);border-radius:50%;background:radial-gradient(circle at 28% 40%,var(--c1),var(--c2) 48%,#0c0907 92%);transition:transform .25s}
+#gok button:first-child i{background:radial-gradient(circle,#fff0cd,#ffb955 62%,#f08a2c);box-shadow:0 0 14px #ff9b3d99}
+#gok i.halka::after{content:"";position:absolute;left:50%;top:50%;width:34px;height:9px;margin:-4.5px 0 0 -17px;border:2px solid #cdb690;border-radius:50%;transform:rotate(-22deg);clip-path:polygon(0 0,28% 0,28% 55%,72% 55%,72% 0,100% 0,100% 100%,0 100%)}
+#gok span{display:none}
+#gok button:hover i{transform:scale(1.18)}
+#gok button[aria-pressed=true]::before{content:"";position:absolute;bottom:3px;left:50%;width:16px;height:2px;margin-left:-8px;border-radius:2px;background:var(--sun)}
+@media(min-width:680px){#gok button{height:62px;row-gap:8px;grid-template-rows:26px auto;align-content:center}#gok span{display:block;font-size:14px;line-height:1.1;color:var(--dim)}#gok button[aria-pressed=true] span{color:var(--ink)}#gok button[aria-pressed=true]::before{bottom:-1px}#gok i.halka::after{top:18px}}
+#kumanda{display:flex;align-items:center;gap:4px;max-width:100%}
+#kumanda button{height:44px;min-width:44px;padding:0 8px;display:grid;place-items:center;white-space:nowrap}
+#kumanda svg{width:22px;height:22px;fill:currentColor;display:block}
+#hizL{display:flex;align-items:center;gap:10px;height:44px}
+#hizD{min-width:3.2em;color:var(--dim);font-variant-numeric:tabular-nums;font-size:15px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:clamp(88px,26vw,170px);height:44px;margin:0;background:none;cursor:pointer;font-size:16px}
+input[type=range]::-webkit-slider-runnable-track{height:3px;border-radius:3px;background:#f6eadb55}
+input[type=range]::-moz-range-track{height:3px;border-radius:3px;background:#f6eadb55}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;margin-top:-7.5px;border-radius:50%;background:var(--ink)}
+input[type=range]::-moz-range-thumb{width:18px;height:18px;border:0;border-radius:50%;background:var(--ink)}
+@media(max-width:480px){#hizL span:first-child,.odak #tam{display:none}}
+#etiket{position:fixed;left:0;top:0;pointer-events:none;font-size:15px;font-weight:500;text-shadow:0 1px 6px #000,0 0 2px #000;opacity:0;transition:opacity .15s}
+#yukle{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:16px;padding:24px;text-align:center;background:#050403;transition:opacity 1.4s;font-size:17px}
+#yukle div{width:min(220px,60vw);height:3px;border-radius:3px;background:#f6eadb2e;overflow:hidden}
+#yukle div i{display:block;height:100%;width:100%;background:var(--sun);transform:scaleX(0);transform-origin:0 0;transition:transform .2s}
+#yukle.bitti{opacity:0;pointer-events:none}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<canvas id="sahne" tabindex="0" aria-label="Güneş sisteminin üç boyutlu, dönen sahnesi. Ok tuşlarıyla döndür, artı ve eksiyle yaklaş, 1–8 ile bir gezegene git."></canvas>
+<header id="bilgi" class="ui"><h1 id="ad">Güneş sistemi</h1><p id="yazi">Döndürmek için sürükle, yaklaşmak için kıstır. Bir gezegene dokun, yanına git.</p></header>
+<div id="etiket"></div>
+<div id="alt" class="ui">
+  <nav id="gok" aria-label="Gök cisimleri"></nav>
+  <div id="kumanda">
+    <button id="oynat" aria-label="Duraklat"><svg viewBox="0 0 24 24"><path id="oynatP" d="M7 5h3.6v14H7zM13.4 5H17v14h-3.6z"/></svg></button>
+    <label id="hizL"><span>Hız</span><input id="hiz" type="range" min="-1" max="1.5" step="0.05" value="0" aria-label="Zamanın akış hızı"><span id="hizD">1×</span></label>
+    <button id="genel" hidden>Genel görünüm</button>
+    <button id="tam" aria-label="Tam ekran" hidden><svg viewBox="0 0 24 24"><path d="M4 4h6v2H6v4H4zM14 4h6v6h-2V6h-4zM4 14h2v4h4v2H4zM18 14h2v6h-6v-2h4z"/></svg></button>
+  </div>
+</div>
+<div id="yukle" role="status"><span id="yukleY">Sahne hazırlanıyor</span><div><i id="yukleC"></i></div></div>
+<script>
+{
+const CFG = window.__cfg || {}; // yalnızca denemeler için
+const $ = id => document.getElementById(id), cv = $('sahne');
+const gl = cv.getContext('webgl2', {alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'high-performance', preserveDrawingBuffer: !!CFG.keep});
+const TAU = Math.PI * 2, DEG = Math.PI / 180, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), mix = (a, b, t) => a + (b - a) * t;
+const fail = m => { $('yukleY').textContent = m; $('yukleC').parentNode.hidden = true; };
+
+/* ───────── Gök cisimleri ─────────
+   a: yörünge yarıçapı, R: yarıçap (sahne birimi; gerçek ölçek değil), th: başlangıç açısı (derece),
+   tilt/dir: eksen eğikliği ve yönü, spin: bir dönüşün süresi (sn), faz: başlangıçta görünen yüz, sq: basıklık,
+   s/c: alttaki düğmenin boyu ve renkleri */
+const SUN_R = 2.35, GM = .483;
+const BODIES = [
+  {ad: 'Merkür',  a: 4.2,  R: .105, th: -4,    tilt: 0,    dir: 0,   spin: 160,  s: 9,  c: ['#d8c4ae', '#8d7a69'], y: 'Güneş’e en yakın gezegen: 57,9 milyon km. Bir yılı 88 gün sürer, çapı 4.879 km.'},
+  {ad: 'Venüs',   a: 5.6,  R: .205, th: 24,    tilt: 3,    dir: 0,   spin: -190, s: 13, c: ['#fff0c4', '#d9a759'], y: 'Güneş’e 108,2 milyon km. Yılı 225 gün; kalın bulutlarının altında yüzey yaklaşık 465 °C.'},
+  {ad: 'Dünya',   a: 6.75, R: .29,  th: -18,   tilt: 23.4, dir: 200, spin: 46, faz: .69, s: 14, c: ['#cfe6ff', '#3c74c4'], y: 'Güneş’e 149,6 milyon km. Yılı 365,25 gün, çapı 12.756 km. Yanındaki Ay.'},
+  {ad: 'Mars',    a: 7.7,  R: .19,  th: -63.8, tilt: 25.2, dir: 130, spin: 48, s: 11, c: ['#ffb183', '#b4552d'], y: 'Güneş’e 227,9 milyon km. Yılı 687 gün; bir günü Dünya’dakinden yalnızca 40 dakika kadar uzun.'},
+  {ad: 'Jüpiter', a: 11,   R: .83,  th: -10.9, tilt: 3.1,  dir: 40,  spin: 34, sq: .94, faz: 1.61, s: 24, c: ['#f6dcbd', '#b07a52'], y: 'Güneş’e 778,5 milyon km. Yılı 11,9 Dünya yılı; çapı 142.984 km ile en büyük gezegen.'},
+  {ad: 'Satürn',  a: 14.8, R: .62,  th: 1.6,   tilt: 26.7, dir: 160, spin: 37, sq: .905, s: 18, c: ['#f7e3b6', '#b99258'], y: 'Güneş’e 1,43 milyar km. Yılı 29,5 Dünya yılı. Halkaları çoğunlukla su buzundan.'},
+  {ad: 'Uranüs',  a: 18,   R: .34,  th: 8,     tilt: 97.8, dir: 60,  spin: -50, s: 15, c: ['#d8fbff', '#5fb3c4'], y: 'Güneş’e 2,87 milyar km. Yılı 84 Dünya yılı; ekseni 98° yatık, yörüngesinde yan yatarak döner.'},
+  {ad: 'Neptün',  a: 21,   R: .33,  th: 13.5,  tilt: 28.3, dir: 10,  spin: 47, s: 15, c: ['#9cc0ff', '#2b53d6'], y: 'Güneş’e 4,5 milyar km. Yılı 165 Dünya yılı; rüzgârları saatte 2.000 km’yi aşar.'},
+];
+const SUN = {ad: 'Güneş', a: 0, R: SUN_R, s: 24, y: 'Çapı 1,39 milyon km, yüzeyi yaklaşık 5.500 °C. Sistemdeki kütlenin %99,8’inden fazlası onda.'};
+const omega = a => GM * Math.pow(a, -1.5); // Kepler: içtekiler hızlı, dıştakiler yavaş
+
+/* ───────── GLSL: ortak parçalar ───────── */
+const HEAD = `#version 300 es
+precision highp float; precision highp int; precision highp sampler2D;
+#define TAU 6.2831853
+#define PI 3.14159265
+const float GM=.483, R0=2.3, R1=30., SR=2.35, Q0=1.5165751, Q1=5.4772256;
+float r2v(float r){return (sqrt(r)-Q0)/(Q1-Q0);}
+float v2r(float v){float s=mix(Q0,Q1,v);return s*s;}
+float kepler(float r){return GM/(r*sqrt(r));}
+float h1(float r){return .03+.0075*r;}   // yoğun toz tabakasının yarı kalınlığı
+float h2(float r){return .09+.027*r;}   // üstündeki ince pusun yarı kalınlığı
+`;
+const NOISE = `
+uvec3 pcg(uvec3 v){v=v*1664525u+1013904223u;v.x+=v.y*v.z;v.y+=v.z*v.x;v.z+=v.x*v.y;v^=v>>16u;v.x+=v.y*v.z;v.y+=v.z*v.x;v.z+=v.x*v.y;return v;}
+vec3 h33(ivec3 p){return vec3(pcg(uvec3(p+32768)))/4294967295.;}
+float gn(vec3 p){
+  ivec3 i=ivec3(floor(p)); vec3 f=fract(p),u=f*f*f*(f*(f*6.-15.)+10.);
+  #define G(o) dot(h33(i+ivec3 o)*2.-1.,f-vec3 o)
+  return 1.25*mix(mix(mix(G((0,0,0)),G((1,0,0)),u.x),mix(G((0,1,0)),G((1,1,0)),u.x),u.y),
+                  mix(mix(G((0,0,1)),G((1,0,1)),u.x),mix(G((0,1,1)),G((1,1,1)),u.x),u.y),u.z);
+}
+float fbm(vec3 p,int o){float a=.5,s=0.;for(int i=0;i<o;i++){s+=a*gn(p);p=p*2.03+17.3;a*=.5;}return s;}
+vec3 gn3(vec3 p){return vec3(gn(p),gn(p+vec3(31.7,11.3,5.1)),gn(p+vec3(7.9,57.1,23.3)));}
+`;
+const CAMERA = `
+uniform vec3 uCam,uRt,uUp,uFw; uniform vec2 uTan; uniform float uPx;
+const float ZN=.05,ZF=400.;
+vec3 ray(vec2 uv){vec2 n=uv*2.-1.;return normalize(uFw+n.x*uTan.x*uRt+n.y*uTan.y*uUp);}
+vec4 proj(vec3 p){vec3 q=p-uCam;float w=dot(q,uFw);return vec4(dot(q,uRt)/uTan.x,dot(q,uUp)/uTan.y,((ZF+ZN)*w-2.*ZF*ZN)/(ZF-ZN),w);}
+float zbuf(vec3 p){vec4 c=proj(p);return .5*c.z/c.w+.5;}
+float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
+`;
+/* Tozun içinden geçen ışın: gölge, öz-gölge, saçılma */
+const DUST = `
+uniform sampler2D uMap; uniform vec4 uOcc[8]; uniform vec3 uRing; uniform vec4 uClear; uniform float uClearK;
+const float T1=1.15,T2=.17;
+// Güneş'ten p noktasına gelen ışığın ne kadarı gezegenlere takılmıyor
+float sunlit(vec3 p,int skip){
+  float r=length(p),s=1.; vec3 d=p/r;
+  for(int i=0;i<8;i++){
+    vec4 o=uOcc[i]; float c=dot(o.xyz,d),b=r-c;
+    if(i==skip||c<0.||b<0.)continue;
+    vec3 q=o.xyz-d*c; float l=length(q);
+    float pen=o.w*.1+.055*b, k=min(1.,o.w*1.25/pen);
+    s*=1.-k*k*(1.-smoothstep(o.w-pen,o.w+pen,l))*exp(-.035*b);
+  }
+  if(skip!=5){ // Satürn'ün halkaları da gölge yapar
+    vec3 S=uOcc[5].xyz; float c=dot(S,d);
+    if(r>c&&c>0.&&length(S-d*c)<uOcc[5].w*2.4){
+      float e=dot(uRing,d),k=dot(uRing,S)/(abs(e)<1e-6?1e-6:e); float l=length(d*k-S)/uOcc[5].w;
+      s*=1.-.6*smoothstep(1.4,1.6,l)*smoothstep(2.35,2.2,l)*step(0.,r-k);
+    }
+  }
+  return s;
+}
+float sunI(float r){return 25.5/(r*r+7.);}
+vec3 tint(float r){return mix(vec3(1.,.585,.315),vec3(.96,.76,.66),smoothstep(6.5,15.,r));}
+float ash(float x){return sign(x)*log(abs(x)+sqrt(x*x+1.));}
+vec4 march(vec3 ro,vec3 rd,float tEnd,int N,float jit){
+  float ry=abs(rd.y)<1e-4?1e-4:rd.y, tm=-ro.y/ry;
+  vec3 pc=ro+rd*clamp(tm,0.,150.); float rc=clamp(length(pc.xz),3.,R1);
+  float Y=2.2*h2(rc)+.25, a=(Y-ro.y)/ry, b=(-Y-ro.y)/ry;
+  float t0=max(min(a,b),0.), t1=min(max(a,b),tEnd);
+  float A=dot(rd.xz,rd.xz),B=dot(ro.xz,rd.xz),q=B*B-A*(dot(ro.xz,ro.xz)-R1*R1);
+  if(q<0.)return vec4(0,0,0,1);
+  q=sqrt(q); t0=max(t0,(-B-q)/A); t1=min(t1,(-B+q)/A);
+  if(t1<=t0)return vec4(0,0,0,1);
+  // örnekler orta düzlemde sıklaşır (sinh dağılımı)
+  float L=1.1*h1(rc)/abs(ry), s0=ash((t0-tm)/L), ds=(ash((t1-tm)/L)-s0)/float(N);
+  vec3 S=vec3(0); float T=1.;
+  for(int i=0;i<N;i++){
+    float e=exp(s0+(float(i)+jit)*ds), t=tm+L*.5*(e-1./e), dt=L*.5*(e+1./e)*ds;
+    vec3 p=ro+rd*t; float r=length(p.xz);
+    if(r<R0||r>R1)continue;
+    float lod=log2(max(1.,t*uPx*.8*2048./(2.*sqrt(r)*(Q1-Q0))));
+    vec4 m=textureLod(uMap,vec2(atan(-p.z,p.x)/TAU,r2v(r)),lod);
+    float H1=h1(r),H2=h2(r),y=p.y/H1-(m.b-.5)*2.4,g=p.y/H2;
+    float d1=m.r*T1/(1.772*H1)*exp(-y*y), d2=m.g*T2/(1.772*H2)*exp(-g*g), d=d1+d2;
+    vec3 z=(p-uClear.xyz)/uClear.w; float z2=dot(z,z); d*=1.-uClearK*exp(-z2*z2); // yakından bakılan gezegenin çevresi seyrelir
+    if(d<1e-4)continue;
+    float li=mix(m.a,1.,smoothstep(-.4,2.4,y));
+    float sh=sunlit(p,-1);
+    float mu=-dot(rd,p)/length(p);
+    float ph=.45+.55*.9375/pow(1.0625-.5*mu,1.5);
+    vec3 c=tint(r)*sunI(r)*(li*sh*ph+.045*(.4+.6*sh));
+    float k=exp(-d*dt);
+    S+=T*(1.-k)*c; T*=k;
+    if(T<.008){T=0.;break;}
+  }
+  return vec4(S,T);
+}
+`;
+const VS_FULL = HEAD + `out vec2 uv;void main(){uv=vec2(gl_VertexID&1,gl_VertexID>>1)*2.;gl_Position=vec4(uv*2.-1.,0,1);}`;
+
+/* 1) Diskin kutupsal haritası. Desen Kepler hızıyla sürüklenir ve gerçek bir disk gibi spiral iplikçiklere uzar;
+      sonsuza dek sarılmasın diye yarım periyot arayla iki kopya birbirine karıştırılır. */
+const FS_MAP = HEAD + `
+uniform sampler2D uNoise; uniform float uT; in vec2 uv; out vec4 o;
+const float TP=110.;
+vec4 flow(float th,float v,vec2 f,float s){
+  float w=kepler(v2r(clamp(v,0.,1.))),x=uT/TP+s*.37; vec2 q=vec2(x,x+.5),i=floor(q),a=q-i,ta=(a+.4)*TP;
+  vec2 k=1.-abs(2.*a-1.); k=k*k*(3.-2.*k);
+  vec4 h=fract(sin(vec4(i,i+7.3)*vec4(12.9898,12.9898,78.233,78.233)+s*3.1)*43758.5453);
+  vec4 A=textureLod(uNoise,vec2((th-w*ta.x)/TAU*f.x+h.x,v*f.y+h.z),0.);
+  vec4 B=textureLod(uNoise,vec2((th-w*ta.y)/TAU*f.x+h.y,v*f.y+h.w),0.);
+  return .5+((A-.5)*k.x+(B-.5)*k.y)/sqrt(k.x*k.x+k.y*k.y);
+}
+void main(){
+  float th=uv.x*TAU,v=uv.y,r=v2r(v);
+  vec4 A=flow(th,v,vec2(1.,1.),1.);
+  float q=v+(A.x-.5)*.036;
+  vec4 B=flow(th,q,vec2(1.,5.),2.);
+  q+=(B.y-.5)*.010;
+  vec4 C=flow(th,q,vec2(1.,15.),3.);
+  vec4 D=flow(th,q+(C.w-.5)*.003,vec2(2.,32.),4.);
+  vec4 E=flow(th,q+(D.w-.5)*.0012,vec2(3.,70.),5.);
+  float n=.5+(A.z-.5)*.34+(B.x-.5)*.50+(C.y-.5)*.60+(D.w-.5)*.62+(E.w-.5)*.40;
+  float dens=smoothstep(.24,.80,n); dens=.05+dens*(.2+.8*dens);
+  float haze=smoothstep(.15,.85,A.z*.5+B.z*.5);
+  // yarıçap profili: iç boşluk, Jüpiter ve Satürn'ün açtığı aralıklar, dışa doğru seyrelme
+  float base=smoothstep(2.6,4.2,r+(B.w-.5)*.8)*(1.-smoothstep(16.,29.,r));
+  base*=1.-.15*exp(-pow((r-11.)/.75,2.));
+  float hb=smoothstep(2.4,3.6,r)*(1.-smoothstep(18.,30.,r));
+  o=vec4(clamp(dens*base,0.,1.),clamp((.25+.75*haze)*hb,0.,1.),clamp(.5+(B.z-.5)*.8+(C.z-.5)*.35,0.,1.),1.);
+}`;
+/* 2) Öz-gölge: ışık Güneş'ten dışa doğru yatık gelir, tozun içteki sırtları dıştakini gölgeler */
+const FS_LIGHT = HEAD + `
+uniform sampler2D uA; in vec2 uv; out vec4 o;
+void main(){
+  vec4 m=texture(uA,uv); float r=v2r(uv.y),H=h1(r),tn=.55*SR/r,X=2.3*H/tn,s=0.,y0=(m.b-.5)*2.4,w=0.;
+  for(int i=0;i<12;i++){
+    float a=float(i)/12.,b=float(i+1)/12.; a*=a;b*=b; float x=X*.5*(a+b), ri=r-x;
+    if(ri<R0)break;
+    vec4 k=textureLod(uA,vec2(uv.x,r2v(ri)),0.); float y=y0+x*tn/H-(k.b-.5)*2.4;
+    s+=k.r*exp(-y*y)*(b-a)*(1.+5.*exp(-14.*a));
+  }
+  o=vec4(m.rgb,exp(-5.2*s)*(1.-.42*exp(-pow((r-11.3)/1.,2.)))*(.10+1.62*m.r));
+}`;
+/* 3) Toz tamponu (düşük çözünürlük) */
+const FS_DUST = HEAD + CAMERA + DUST + `
+uniform vec2 uJit; uniform float uFrame; in vec2 uv; out vec4 o;
+void main(){
+  float j=fract(ign(gl_FragCoord.xy)+uFrame*.61803399);
+  vec3 rd=ray(uv+uJit); float b=-dot(uCam,rd),q=dot(uCam,uCam)-b*b; // Güneş'in arkası görünmez
+  o=march(uCam,rd,b>0.&&q<SR*SR?b-sqrt(SR*SR-q):1e4,STEPS,j);
+}`;
+/* 4) Zamansal biriktirme: önceki kareler, tozla birlikte döndürülerek yeniden kullanılır */
+const FS_HIST = HEAD + CAMERA + `
+uniform sampler2D uCur,uOld; uniform vec2 uJit,uLow; uniform vec3 pCam,pRt,pUp,pFw; uniform vec2 pTan; uniform float uDt,uMix;
+in vec2 uv; out vec4 o;
+void main(){
+  vec2 c=uv-uJit; vec4 cur=texture(uCur,c);
+  vec2 tx=1./uLow, k=(floor(c*uLow)+.5)*tx; vec4 lo=vec4(1e9),hi=vec4(-1e9);
+  for(int y=-1;y<2;y++)for(int x=-1;x<2;x++){vec4 s=texture(uCur,k+vec2(x,y)*tx);lo=min(lo,s);hi=max(hi,s);}
+  vec3 rd=ray(uv),p; float t=rd.y<-1e-3?-uCam.y/rd.y:60.; p=uCam+rd*min(t,200.);
+  float r=max(length(p.xz),2.5),a=kepler(r)*uDt,s=sin(a),q=cos(a);
+  p.xz=vec2(q*p.x-s*p.z,s*p.x+q*p.z); // tozun bir önceki konumu
+  vec3 d=p-pCam; float w=dot(d,pFw); vec2 u=vec2(dot(d,pRt)/pTan.x,dot(d,pUp)/pTan.y)/w*.5+.5;
+  vec4 old=texture(uOld,u);
+  vec4 e=(hi-lo)*.15; old=clamp(old,lo-e,hi+e);
+  float m=(any(lessThan(u,vec2(0)))||any(greaterThan(u,vec2(1)))||w<0.)?1.:uMix;
+  o=mix(old,cur,m);
+}`;
+
+/* 5) Arka plan: yıldızlar + toz + Güneş'in tacı */
+const FS_BACK = HEAD + CAMERA + NOISE + `
+uniform sampler2D uDust; uniform float uT; in vec2 uv; out vec4 o;
+vec3 stars(vec3 d){
+  vec3 a=abs(d); vec3 c=vec3(0);
+  float m=max(a.x,max(a.y,a.z)); int f=m==a.x?0:m==a.y?1:2;
+  vec2 p=(f==0?d.yz:f==1?d.xz:d.xy)/m; int s=f*2+(d[f]>0.?1:0);
+  for(int l=0;l<3;l++){
+    float n=l==0?26.:l==1?64.:130.; vec2 g=(p+1.)*n; ivec2 i=ivec2(floor(g)); vec3 h=h33(ivec3(i,s*8+l));
+    vec3 k=h33(ivec3(i,s*8+l+100));
+    vec2 q=(vec2(i)+.15+.7*h.xy)/n-1.; float e=length(q-p)/(uPx*1.0);
+    float b=pow(h.z,l==0?9.:14.)*(l==0?1.9:l==1?.75:.4);
+    c+=b*exp(-e*e*1.1)*mix(vec3(1.,.78,.6),vec3(.7,.82,1.),k.x)*step(.55,k.y);
+  }
+  return c;
+}
+void main(){
+  vec3 rd=ray(uv); vec4 d=texture(uDust,uv);
+  vec3 c=stars(rd)*.55;
+  float mw=exp(-pow(dot(rd,normalize(vec3(.25,.75,-.6)))*3.2,2.));
+  if(mw>.02&&d.a>.05)c+=vec3(.9,.8,.75)*mw*.006*(.6+fbm(rd*5.,3));
+  c=c*d.a*d.a*d.a+d.rgb;
+  // taç
+  float tc=max(0.,-dot(uCam,rd)); vec3 q=uCam+rd*tc; float b=length(q)/SR;
+  if(b>.9&&b<5.){
+    vec3 n=q/length(q); float x=b-1.,st=.65;
+    if(b<2.2)st+=(1.-smoothstep(1.6,2.2,b))*(.7*gn(n*5.+vec3(0,uT*.02,0))+.35*gn(n*14.-vec3(uT*.05)));
+    float g=1.5*exp(-x*22.)+.15*exp(-x*5.)*max(st,.1)+.02*exp(-x*1.5)*smoothstep(4.,2.,x);
+    c+=vec3(1.,.52,.24)*g*1.35*smoothstep(.9,1.,b);
+  }
+  o=vec4(c,1);
+}`;
+
+/* Gezegen yüzeyleri: açılışta bir kez, silindirik haritaya işlenir. rgb = renk, a = yükseklik (Dünya'da bulut) */
+const FS_BAKE = HEAD + NOISE + `
+uniform int uId; uniform sampler2D uLand; in vec2 uv; out vec4 o;
+vec3 S(float r,float g,float b){return pow(vec3(r,g,b),vec3(2.2));}
+vec2 craters(vec3 p,float f,float keep){
+  p*=f; ivec3 b=ivec3(floor(p)); vec2 s=vec2(0);
+  for(int x=-1;x<2;x++)for(int y=-1;y<2;y++)for(int z=-1;z<2;z++){
+    ivec3 c=b+ivec3(x,y,z); vec3 k=h33(c),j=h33(c+ivec3(91,17,53)); if(j.x>keep)continue;
+    float R=.16+.40*j.z*j.z,d=length(p-vec3(c)-.2-.6*k)/R; if(d>2.4)continue;
+    s.x+=R*(d<1.?(d*d-1.)*.95:0.)+R*.5*exp(-pow((d-1.02)*4.5,2.));
+    s.y+=step(.82,j.y)*smoothstep(2.4,.6,d)*(.6+.4*gn(p*9.));
+  }
+  return s;
+}
+const int NJ=25,NS=17;
+const vec4 JUP[NJ]=vec4[](vec4(-90,.43,.42,.44),vec4(-66,.52,.48,.47),vec4(-55,.63,.57,.52),vec4(-47,.54,.47,.42),vec4(-42,.76,.68,.60),vec4(-37,.60,.48,.39),vec4(-32,.86,.79,.70),vec4(-27.5,.68,.51,.39),vec4(-23.5,.91,.84,.75),vec4(-19,.63,.40,.27),vec4(-13,.76,.55,.40),vec4(-8.5,.57,.34,.22),vec4(-5.5,.92,.85,.76),vec4(0,.88,.79,.67),vec4(5,.95,.89,.81),vec4(8,.54,.31,.20),vec4(13,.63,.38,.25),vec4(17.5,.74,.52,.37),vec4(21,.92,.86,.77),vec4(26,.79,.58,.41),vec4(30,.89,.82,.73),vec4(36,.67,.56,.47),vec4(43,.76,.69,.62),vec4(54,.56,.51,.48),vec4(90,.43,.42,.44));
+const vec4 SAT[NS]=vec4[](vec4(-90,.55,.52,.46),vec4(-62,.72,.65,.53),vec4(-47,.80,.72,.56),vec4(-36,.88,.80,.63),vec4(-27,.79,.68,.51),vec4(-17,.91,.83,.66),vec4(-8,.85,.74,.56),vec4(-3,.96,.90,.75),vec4(3,.97,.91,.77),vec4(8,.86,.75,.57),vec4(15,.92,.83,.65),vec4(24,.80,.69,.51),vec4(34,.87,.78,.60),vec4(45,.75,.66,.51),vec4(58,.70,.64,.53),vec4(74,.60,.58,.53),vec4(90,.46,.48,.48));
+vec3 jup(float l){vec4 a=JUP[0],b=a;for(int i=1;i<NJ;i++){b=JUP[i];if(l<b.x)break;a=b;}float t=smoothstep(.12,.88,(l-a.x)/max(b.x-a.x,.01));vec3 c=mix(a.yzw,b.yzw,t);return S(c.r,c.g,c.b);}
+vec3 sat(float l){vec4 a=SAT[0],b=a;for(int i=1;i<NS;i++){b=SAT[i];if(l<b.x)break;a=b;}float t=smoothstep(0.,1.,(l-a.x)/max(b.x-a.x,.01));vec3 c=mix(a.yzw,b.yzw,t);return S(c.r,c.g,c.b);}
+float wrapDeg(float d){return mod(d+180.,360.)-180.;}
+vec4 jupiter(vec3 n,float lon,float lat){
+  // bantların kenarını kemiren türbülans: birkaç adım geriye doğru taşıma
+  vec3 p=n; for(int i=0;i<5;i++){float k=float(i);vec3 q=p*vec3(5.+k*4.,9.+k*8.,5.+k*4.)+k*13.; vec3 g=gn3(q);p=normalize(p+vec3(g.x,g.y*.32,g.z)*.040/(1.+k*.75));}
+  float l=asin(clamp(p.y,-1.,1.))*57.29578, lo=lon*57.29578;
+  // Büyük Kırmızı Leke
+  vec2 d=vec2(wrapDeg(lo-62.)*cos(lat),lat*57.29578+22.)/vec2(10.5,6.2); float e=length(d);
+  l+=sign(d.y)*5.*exp(-pow(max(e-1.,0.)*1.7,2.))*step(.0,e)*(1.-smoothstep(0.,2.2,abs(d.x)-.6))*.8;
+  vec3 c=jup(l);
+  float st=fbm(vec3(p.x*7.,p.y*95.,p.z*7.),5), fi=fbm(p*vec3(26.,120.,26.)+st*2.,4);
+  c*=1.+.34*st+.22*fi;
+  // kuzey ekvator kuşağının altındaki mavi-gri tüyler
+  float fe=smoothstep(.12,.5,gn(vec3(p.x*6.,1.7,p.z*6.))+.45*gn(p*vec3(13.,26.,13.)))*exp(-pow((l-5.8)/2.1,2.));
+  c=mix(c,S(.46,.50,.58),fe*.75);
+  // beyaz ovaller
+  for(int i=0;i<9;i++){float k=float(i);vec2 v=vec2(wrapDeg(lo+k*41.+17.*sin(k*3.))*cos(lat),lat*57.29578+(i<6?34.5:41.)+sin(k*5.))/vec2(2.7+sin(k*7.),1.7);float q=length(v+.25*gn(n*30.));c=mix(c,S(.95,.92,.87),.85*smoothstep(1.05,.65,q));c*=1.-.25*exp(-pow((q-1.2)*5.,2.));}
+  if(e<1.9){float a=atan(d.y,d.x),w=a+3.6*e+.8*gn(n*24.);float sw=gn(vec3(cos(w)*2.*e,sin(w)*2.*e,e*4.));
+    vec3 g=mix(S(.72,.30,.19),S(.86,.52,.38),smoothstep(-.3,.6,sw)+.35*e*e-.1);
+    c=mix(c,S(.93,.87,.79),.85*smoothstep(1.65,1.18,e+.12*gn(n*28.))); c=mix(c,g,smoothstep(1.09,.95,e+.05*gn(n*40.)));}
+  return vec4(c,.5+st*.5);
+}
+vec4 earth(vec3 n,float lon,float lat){
+  float L=lat*57.29578,al=abs(L); vec2 lu=vec2(lon/TAU+.5,.5-L/180.);
+  vec3 w=gn3(n*26.)*.0035+gn3(n*70.)*.0018; float mk=texture(uLand,lu+w.xy).r, land=smoothstep(.40,.60,mk);
+  float near=0.; for(int i=0;i<8;i++){float a=float(i)*.785;near+=texture(uLand,lu+vec2(cos(a)*.6,sin(a))*.014).r/8.;}
+  float m=fbm(n*3.3+5.,6),h=fbm(n*9.,5);
+  vec3 veg=mix(S(.13,.23,.09),S(.31,.37,.17),smoothstep(-.3,.4,h+(al-18.)*.012));
+  float dry=exp(-pow((al-23.)/8.5,2.))+.35*exp(-pow((al-38.)/7.,2.));
+  vec3 c=mix(veg,mix(S(.73,.57,.36),S(.86,.74,.53),smoothstep(-.3,.4,h)),smoothstep(.25,.72,dry+m*.85));
+  c=mix(c,S(.42,.42,.33),smoothstep(52.,66.,al+m*10.));
+  float ice=max(smoothstep(66.,73.,al+m*9.),smoothstep(-58.,-64.,L)); // kutuplar
+  float gl=smoothstep(1.25,.75,length(vec2(wrapDeg(lon*57.29578+41.)*cos(lat)/11.,(L-72.)/12.))); ice=max(ice,gl); // Grönland
+  c=mix(c,S(.92,.94,.96),ice)*(1.+.35*h);
+  vec3 sea=mix(S(.02,.09,.24),S(.06,.27,.40),smoothstep(.05,.75,near)); sea=mix(sea,S(.80,.86,.90),smoothstep(73.,79.,al+m*7.));
+  c=mix(sea,c,land);
+  vec3 p=n*vec3(1.,1.5,1.),q=gn3(p*2.1+3.)*.6+gn3(p*4.6)*.25; float k=fbm(p*2.7+q*1.35,7)+.35*gn(n*vec3(9.,16.,9.)+q*4.)*.5;
+  k+=.22*exp(-pow((L-6.)/7.,2.))+.24*exp(-pow((al-52.)/14.,2.))-.16*exp(-pow((al-24.)/9.,2.));
+  return vec4(c,smoothstep(.04,.62,k));
+}
+void main(){
+  float lon=(uv.x-.5)*TAU,lat=(uv.y-.5)*PI; vec3 n=vec3(cos(lat)*cos(lon),sin(lat),-cos(lat)*sin(lon)); float L=lat*57.29578;
+  if(uId==0||uId==8){ // Merkür, Ay
+    float h=fbm(n*2.6,6)*.35; vec2 a=vec2(0); float f=uId==0?3.2:2.6,g=1.;
+    for(int i=0;i<6;i++){vec2 k=craters(n+gn3(n*f*2.)*.012,f,.62); a+=vec2(k.x*g,k.y*g);f*=2.05;g*=.56;}
+    h+=a.x*.62; float t=fbm(n*4.+7.,6);
+    vec3 c=uId==0?mix(S(.44,.37,.31),S(.66,.58,.50),smoothstep(-.45,.5,t+h*.5)):mix(S(.36,.34,.33),S(.70,.67,.63),smoothstep(-.12,.22,fbm(n*1.7+2.,4)+h*.25));
+    o=vec4(c*(1.+.25*t)+a.y*.10,clamp(.5+h*.5,0.,1.));
+  } else if(uId==1){ // Venüs
+    float s=lon+2.2*pow(abs(lat),1.5); vec3 p=vec3(cos(lat)*cos(s),sin(lat),-cos(lat)*sin(s)); vec3 w=gn3(p*vec3(1.6,3.,1.6))*.5;
+    float k=fbm(p*vec3(2.,7.,2.)+w*1.6,6), e=fbm(p*vec3(5.,22.,5.)+w*3.,5);
+    vec3 c=mix(S(.76,.56,.31),S(.95,.85,.63),smoothstep(-.45,.45,k+.4*e)); o=vec4(mix(c,S(.93,.86,.70),smoothstep(55.,85.,abs(L))*.6),.5);
+  } else if(uId==2)o=earth(n,lon,lat);
+  else if(uId==3){ // Mars
+    float t=fbm(n*2.2+4.,7),u=fbm(n*7.+t*2.,6),h=t*.4+u*.22; vec2 a=craters(n,7.,.45)*.5+craters(n,15.,.5)*.3+craters(n,31.,.5)*.17; h+=a.x*.7;
+    vec3 c=mix(S(.40,.22,.15),S(.80,.46,.27),smoothstep(-.28,.20,t+u*.35+.12*sin(lat*3.+1.))); c=mix(c,S(.90,.64,.43),smoothstep(.12,.55,u+t*.4));
+    float lo=lon*57.29578, cy=abs(L+8.+3.*sin(lo*.07)+5.*gn(n*11.)); float can=exp(-pow(cy/1.3,2.))*smoothstep(-98.,-88.,lo)*smoothstep(-38.,-52.,lo); c*=1.-.6*can; h-=can*.5;
+    float ol=length(vec2(wrapDeg(lo+134.)*cos(lat),L-18.6)); h+=.55*smoothstep(6.5,.8,ol)-.35*smoothstep(1.,.6,ol);
+    c=mix(c,S(.95,.93,.92),smoothstep(77.,82.,L+u*9.)+smoothstep(-80.,-85.,L+u*8.)); o=vec4(c,clamp(.5+h*.5,0.,1.));
+  } else if(uId==4)o=jupiter(n,lon,lat);
+  else if(uId==5){ // Satürn
+    float w=fbm(n*vec3(3.,9.,3.),4),l=L+w*1.1,st=fbm(vec3(n.x*1.4,n.y*70.,n.z*1.4),5),fi=gn(vec3(n.x*2.,n.y*190.,n.z*2.));
+    o=vec4(sat(l)*(1.+.16*st+.05*fi),.5);
+  } else if(uId==6){float st=fbm(n*vec3(1.,14.,1.),3); o=vec4(mix(S(.50,.80,.88),S(.74,.93,.95),smoothstep(10.,80.,L)*.8+.12+.12*st),.5);}
+  else { // Neptün
+    float w=fbm(n*vec3(3.,8.,3.),5),st=fbm(n*vec3(2.2,26.,2.2)+w*2.,5); vec3 c=mix(S(.09,.20,.72),S(.24,.46,.95),smoothstep(-.4,.5,st+.35*cos(lat*9.)));
+    vec2 d=vec2(wrapDeg(lon*57.29578-40.)*cos(lat),L+21.)/vec2(13.,6.5); c*=1.-.55*smoothstep(1.2,.6,length(d)+.15*gn(n*14.));
+    float ci=smoothstep(.16,.5,fbm(n*vec3(5.,44.,5.)+w*3.,5))*(exp(-pow((L+31.)/5.,2.))+.8*exp(-pow((L-27.)/6.,2.))+.5*exp(-pow((L+9.)/3.,2.))); o=vec4(mix(c,vec3(.85,.92,1.),ci*.75),.5);
+  }
+}`;
+
+/* 6) Güneş ve gezegenler: tam küre kesişimi, kenarı analitik yumuşatılmış */
+const VS_BALL = HEAD + CAMERA + `
+uniform vec3 uP; uniform float uR,uPad; out vec3 vW;
+void main(){
+  vec2 k=vec2(gl_VertexID&1,gl_VertexID>>1)*2.-1.; vec3 d=uCam-uP; float D=length(d); d/=D;
+  float s=uR*uPad; s=s*D/sqrt(max(D*D-s*s,.01*D*D))+D*uPx*2.;
+  vec3 a=normalize(cross(abs(d.y)<.99?vec3(0,1,0):vec3(1,0,0),d)),b=cross(d,a);
+  vW=uP+s*(k.x*a+k.y*b); gl_Position=proj(vW);
+}`;
+const FS_SUN = HEAD + CAMERA + NOISE + `
+uniform sampler2D uDust; uniform float uR,uT; uniform vec2 uRes; in vec3 vW; out vec4 o;
+void main(){
+  vec3 rd=normalize(vW-uCam); float tc=-dot(uCam,rd); vec3 q=uCam+rd*tc; float b=length(q);
+  float cov=clamp((uR-b)/(tc*uPx)+.5,0.,1.); if(cov<=0.)discard;
+  float t=tc-sqrt(max(0.,uR*uR-b*b)); vec3 p=uCam+rd*t,n=normalize(p); float mu=clamp(dot(n,-rd),0.,1.);
+  float a=uT*.012; n.xz=mat2(cos(a),-sin(a),sin(a),cos(a))*n.xz;
+  float tt=uT*.035;
+  vec3 w=gn3(n*1.9+vec3(0,tt,0)); vec3 w2=gn3(n*4.3+w*1.3-vec3(tt,0,tt*.6));
+  float big=fbm(n*1.8+w*.95,4), fil=max(0.,1.-abs(gn(n*5.2+w2*1.1+w*.8+tt))); fil*=fil*fil;
+  float fin=1.-abs(gn(n*13.+w2*1.6-tt*1.7)); float gr=gn(n*34.+w2*2.+tt*3.);
+  float h=.40+big*1.15+(fil-.45)*.44+(fin-.72)*.32+gr*.08;
+  h+=.25*smoothstep(.25,.6,gn(n*2.6-w*.7+9.+tt*.5));
+  float lim=1.-mu; h+=.55*pow(lim,2.6);
+  vec3 c=mix(vec3(.85,.20,.05),vec3(1.35,.385,.115),smoothstep(.05,.45,h));
+  c=mix(c,vec3(3.0,.72,.235),smoothstep(.40,.80,h));
+  c=mix(c,vec3(5.2,1.75,.85),smoothstep(.80,1.35,h));
+  c*=1.05+.9*pow(lim,3.);
+  vec4 f=texture(uDust,gl_FragCoord.xy/uRes);
+  o=vec4((c*mix(f.a,1.,.5)+f.rgb*.62)*cov,cov); gl_FragDepth=cov>.5?zbuf(p):1.; // öndeki toz ışığı ileri saçar, Güneş'i tam örtmez
+}`;
+const FS_BALL = HEAD + CAMERA + DUST + `
+uniform vec3 uP; uniform float uR,uSq,uT,uBump; uniform mat3 uM; uniform int uId; uniform sampler2D uTex,uRingT; uniform vec4 uAir; in vec3 vW; out vec4 o;
+void main(){
+  vec3 rd=normalize(vW-uCam),O=(uCam-uP)*uM,D=rd*uM; O.y/=uSq; D.y/=uSq;
+  float A=dot(D,D),tc=-dot(O,D)/A; vec3 Q=O+D*tc; float b=length(Q),px=tc*uPx;
+  float cov=clamp((uR-b)/px+.5,0.,1.),t=tc-sqrt(max(0.,(uR*uR-b*b)/A));
+  vec3 h=normalize(O+D*t),P=uCam+rd*t,L=normalize(-P);
+  vec3 N=normalize(uM*vec3(h.x,h.y/uSq,h.z)),Ng=N;
+  float mu=clamp(-dot(N,rd),0.,1.),I=2.7*pow(length(uP)/5.,-.42),air=0.;
+  vec3 c=vec3(0);
+  if(cov>0.){
+    float cl=max(length(h.xz),1e-3); vec2 uv=vec2(atan(-h.z,h.x)/TAU+.5,asin(clamp(h.y,-1.,1.))/PI+.5);
+    vec3 dx=dFdx(h),dy=dFdy(h); // dikiş izi olmasın diye türevler küre üzerinden
+    vec2 gx=vec2((h.z*dx.x-h.x*dx.z)/(cl*cl*TAU),dx.y/(cl*PI)),gy=vec2((h.z*dy.x-h.x*dy.z)/(cl*cl*TAU),dy.y/(cl*PI));
+    vec4 k=textureGrad(uTex,uv,gx,gy); c=k.rgb;
+    vec3 E=vec3(h.z,0,-h.x)/cl, K=vec3(-h.y*h.x/cl,cl,-h.y*h.z/cl);
+    float sh=sunlit(P,uId),nl;
+    if(uBump>0.){
+      vec2 e=1./vec2(textureSize(uTex,0)); e=max(e,vec2(length(vec2(gx.x,gy.x)),length(vec2(gx.y,gy.y)))*.5);
+      float hx=textureGrad(uTex,uv+vec2(e.x,0),gx,gy).a-textureGrad(uTex,uv-vec2(e.x,0),gx,gy).a, hy=textureGrad(uTex,uv+vec2(0,e.y),gx,gy).a-textureGrad(uTex,uv-vec2(0,e.y),gx,gy).a;
+      N=normalize(uM*(h-uBump*(E*hx/(2.*e.x*TAU*cl)+K*hy/(2.*e.y*PI))));
+    }
+    nl=dot(N,L); float g=dot(Ng,L); float lit=clamp((nl+.05)/1.05,0.,1.)*smoothstep(-.10,.12,g);
+    vec3 sun=vec3(1.,.93,.84);
+    if(uId==2){ // Dünya: okyanus parıltısı, bulutlar ve gölgeleri, gece ışıkları
+      float ocean=smoothstep(.02,.09,c.b-c.r); vec3 H=normalize(L-rd); c+=ocean*vec3(1.,.85,.6)*pow(max(dot(N,H),0.),70.)*.55;
+      vec3 lo=normalize(L*uM); float cs=textureGrad(uTex,uv+vec2(dot(lo,E),dot(lo,K))*vec2(.0035/cl,.007),gx,gy).a; c*=1.-.6*cs; c=mix(c,vec3(.95),k.a*.95);
+      c*=mix(vec3(1.),vec3(1.25,.72,.42),smoothstep(.28,.0,g)*smoothstep(-.12,.02,g));
+    }
+    if(uId>3&&uId<8)lit*=pow(mu,.22);
+    if(uId==5){ // halkaların gezegene düşen gölgesi
+      float q=dot(uRing,uP-P)/dot(uRing,L); vec3 R=P+L*q-uP; float l=length(R)/uR; if(q>0.)sh*=1.-.88*textureLod(uRingT,vec2((l-1.2)/1.15,.5),log2(max(1.,890.*px/uR))).a*step(1.2,l)*step(l,2.35);
+    }
+    vec3 am=tint(length(P))*(.020+.05*sunI(length(uP))*(.5-.5*Ng.y)); // tozdan yansıyan loş ışık
+    c*=sun*lit*I*sh+am;
+    air=pow(1.-mu,3.2)*smoothstep(-.25,.45,g); c+=uAir.rgb*uAir.a*air*I*sh*.8;
+  }
+  // atmosferin kenardan taşan ışıması
+  float x=max(0.,b/uR-1.); vec3 qn=normalize(uM*vec3(Q.x,Q.y/uSq,Q.z));
+  vec3 gl=uAir.rgb*uAir.a*exp(-x*42.)*smoothstep(-.35,.5,dot(qn,L))*I*.55*(1.-cov);
+  vec4 f=march(uCam,rd,cov>0.?t:tc,24,ign(gl_FragCoord.xy));
+  o=vec4((c*f.a+f.rgb)*cov+gl*f.a,cov); gl_FragDepth=cov>.5?zbuf(P):1.;
+}`;
+/* Satürn'ün halkaları */
+const VS_RING = HEAD + CAMERA + `
+uniform vec3 uP,uRing; uniform float uR; out vec3 vW;
+void main(){
+  float a=float(gl_VertexID>>1)/160.*TAU; vec3 x=normalize(cross(uRing,vec3(0,0,1))),y=cross(uRing,x);
+  vW=uP+(cos(a)*x+sin(a)*y)*uR*((gl_VertexID&1)==0?1.2:2.36); gl_Position=proj(vW);
+}`;
+const FS_RING = HEAD + CAMERA + DUST + `
+uniform vec3 uP; uniform float uR,uSq; uniform sampler2D uRingT; in vec3 vW; out vec4 o;
+void main(){
+  vec3 v=vW-uP; float l=length(v)/uR; vec4 k=texture(uRingT,vec2((l-1.2)/1.15,.5)); if(l<1.2||l>2.35)discard;
+  vec3 L=normalize(-vW),rd=normalize(vW-uCam); float I=2.7*pow(length(uP)/5.,-.42);
+  // gezegenin halkaya düşen gölgesi
+  float c=dot(-v,L),q=length(v+L*c); float sh=c<0.?1.:smoothstep(.93,1.02,q/uR);
+  float s=dot(uRing,L)*dot(uRing,-rd); // aynı yüz mü aydınlanıyor?
+  float br=s>0.?1.:mix(.75,.22,k.a); br*=.55+.45*smoothstep(0.,.35,abs(dot(uRing,L)));
+  vec3 col=pow(k.rgb,vec3(2.2))*vec3(1.,.93,.84)*I*.95*br*(sh*sunlit(vW,5)+.015);
+  float al=1.-pow(1.-k.a,1./max(.25,abs(dot(uRing,rd)))*.5+.5);
+  vec4 f=march(uCam,rd,length(vW-uCam),14,ign(gl_FragCoord.xy));
+  o=vec4((col*f.a+f.rgb)*al,al);
+}`;
+
+/* 7) Kayalar: her biri kendi eliptik yörüngesinde, takla atarak döner */
+const ROCK = `
+uniform highp sampler2D uRA,uRB; uniform float uT;
+vec3 rockAt(vec4 a,vec4 b){float w=kepler(a.x),M=a.w+w*uT,r=a.x*(1.-a.z*cos(M)),th=a.y+w*uT+2.*a.z*sin(M);return vec3(r*cos(th),h1(r)*1.5+b.z*sin(M+b.y*40.),-r*sin(th));}
+`;
+// 7a) Işık ve öndeki toz, kaya başına bir kez hesaplanıp küçük bir dokuya yazılır (1 piksel = 1 kaya)
+const FS_ROCKLIT = HEAD + CAMERA + DUST + ROCK + `
+layout(location=0) out vec4 o; layout(location=1) out vec4 l;
+void main(){
+  ivec2 i=ivec2(gl_FragCoord.xy); vec4 a=texelFetch(uRA,i,0); if(a.x<1.){o=vec4(0,0,0,1);l=vec4(0);return;}
+  vec3 c=rockAt(a,texelFetch(uRB,i,0)),d=c-uCam; float n=length(d),r=length(c.xz);
+  o=dot(d,uFw)>0.?march(uCam,d/n,n,10,.5):vec4(0,0,0,1);
+  l=vec4(mix(vec3(1.),tint(r),.45)*(9.5/r*sunlit(c,-1)),1);
+}`;
+const VS_ROCK = HEAD + CAMERA + NOISE + ROCK + `
+layout(location=0) in vec3 aV; uniform int uFirst; uniform sampler2D uFog,uLit;
+out vec3 vP,vO,vN; out vec4 vF; out vec3 vL; out vec2 vS;
+void main(){
+  int j=uFirst+gl_InstanceID; ivec2 i=ivec2(j&127,j>>7); vec4 a=texelFetch(uRA,i,0),b=texelFetch(uRB,i,0);
+  vec3 c=rockAt(a,b); float s=b.y,z=dot(c-uCam,uFw),sz=max(b.x,z*uPx*.55); // uzaktakiler bir pikselin altına inmesin
+  vec3 p=aV*(1.+.34*gn(aV*1.1+s*170.)+.13*gn(aV*2.7+s*91.))*vec3(1.,.62+.3*fract(s*57.),.8+.2*fract(s*131.)); vO=p*2.2+s*60.;
+  vec3 k=normalize(h33(ivec3(s*9e4,3,7))-.5),n=normalize(p/vec3(1.,.7,.85)); float t=uT*b.w+s*50.,q=sin(t),e=cos(t);
+  p=p*e+cross(k,p)*q+k*dot(k,p)*(1.-e); vN=n*e+cross(k,n)*q+k*dot(k,n)*(1.-e);
+  vP=c+p*sz; gl_Position=proj(vP); vF=texelFetch(uFog,i,0); vL=texelFetch(uLit,i,0).rgb; vS=vec2(s,sz/(z*uPx));
+}`;
+const FS_ROCK = HEAD + CAMERA + NOISE + `
+in vec3 vP,vO,vN; in vec4 vF; in vec3 vL; in vec2 vS; out vec4 o;
+void main(){
+  vec3 g=cross(dFdx(vP),dFdy(vP)),n=normalize(vN); g/=max(length(g),1e-18); if(dot(g,n)<0.)g=-g; n=normalize(mix(n,g,.55));
+  vec3 a=mix(vec3(.12,.088,.066),vec3(.24,.205,.175),fract(vS.x*77.));
+  if(vS.y>5.){float k=smoothstep(5.,16.,vS.y); // yakındaki kayalara yüzey pürüzü
+    vec3 e=vec3(gn(vO*3.),gn(vO*3.+19.),gn(vO*3.+47.))+.6*vec3(gn(vO*8.),gn(vO*8.+19.),gn(vO*8.+47.));
+    n=normalize(n+e*.75*k); a*=1.+k*.55*e.x;}
+  float nl=max(0.,dot(n,normalize(-vP)));
+  o=vec4(a*(vL*nl+vL*.03+.003)*vF.a+vF.rgb*.7,1);
+}`;
+
+/* 8) Son işlem */
+const FS_DOWN = HEAD + `uniform sampler2D uS; uniform vec2 uTx; in vec2 uv; out vec4 o;
+#define S(x,y) texture(uS,uv+vec2(x,y)*uTx).rgb
+void main(){vec3 c=S(0,0)*.125;c+=(S(-1,-1)+S(1,-1)+S(-1,1)+S(1,1))*.125;c+=(S(-2,0)+S(2,0)+S(0,-2)+S(0,2))*.0625;c+=(S(-2,-2)+S(2,-2)+S(-2,2)+S(2,2))*.03125;o=vec4(min(c,vec3(60.)),1);}`;
+const FS_UP = HEAD + `uniform sampler2D uS; uniform vec2 uTx; uniform float uK; in vec2 uv; out vec4 o;
+#define S(x,y) texture(uS,uv+vec2(x,y)*uTx).rgb
+void main(){vec3 c=S(0,0)*4.;c+=(S(-1,0)+S(1,0)+S(0,-1)+S(0,1))*2.;c+=S(-1,-1)+S(1,-1)+S(-1,1)+S(1,1);o=vec4(c/16.*uK,1);}`;
+const FS_END = HEAD + `uniform sampler2D uS,uB; uniform float uFade,uFrame; uniform vec2 uRes; in vec2 uv; out vec4 o;
+vec3 film(vec3 x){x*=.72;return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
+void main(){
+  vec2 e=1./uRes; vec3 c=texture(uS,uv).rgb, b=texture(uB,uv).rgb;
+  vec3 n=texture(uS,uv+vec2(e.x,0)).rgb+texture(uS,uv-vec2(e.x,0)).rgb+texture(uS,uv+vec2(0,e.y)).rgb+texture(uS,uv-vec2(0,e.y)).rgb;
+  c=max(c+clamp((c-n*.25)*.45,-.35*c,.35*c),0.);
+  c=mix(c,b,.07)+b*.012;
+  vec2 q=(uv-.5)*vec2(min(uRes.x/uRes.y,1.6),1.); c*=1.-.32*smoothstep(.3,1.05,length(q));
+  c=film(c*uFade); c=pow(c,vec3(1./2.2));
+  float g=fract(52.9829189*fract(dot(gl_FragCoord.xy+uFrame*5.588238,vec2(.06711056,.00583715))));
+  o=vec4(c+(g-.5)*(2.2/255.),1);
+}`;
+
+/* ───────── WebGL yardımcıları ───────── */
+const progs = [];
+function program(vs, fs){ // derleme arka planda sürer; ilk kullanımda denetlenir
+  const p = gl.createProgram(), sh = [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]].map(([t, s]) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); gl.attachShader(p, x); return x; });
+  gl.linkProgram(p);
+  const u = {}, me = {p, open(){
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(sh.map(x => gl.getShaderInfoLog(x)).join('\n') + gl.getProgramInfoLog(p));
+    let unit = 0;
+    for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++) { const a = gl.getActiveUniform(p, i); u[a.name.replace('[0]', '')] = {l: gl.getUniformLocation(p, a.name), t: a.type, unit: a.type === gl.SAMPLER_2D ? unit++ : -1}; }
+  }, use(v){
+    gl.useProgram(p);
+    for (const n in v) { const q = u[n], x = v[n]; if (!q) continue;
+      if (q.unit >= 0) { gl.activeTexture(gl.TEXTURE0 + q.unit); gl.bindTexture(gl.TEXTURE_2D, x); gl.uniform1i(q.l, q.unit); }
+      else if (q.t === gl.FLOAT) gl.uniform1f(q.l, x);
+      else if (q.t === gl.INT) gl.uniform1i(q.l, x);
+      else if (q.t === gl.FLOAT_VEC2) gl.uniform2fv(q.l, x);
+      else if (q.t === gl.FLOAT_VEC3) gl.uniform3fv(q.l, x);
+      else if (q.t === gl.FLOAT_VEC4) gl.uniform4fv(q.l, x);
+      else if (q.t === gl.FLOAT_MAT3) gl.uniformMatrix3fv(q.l, false, x);
+    }
+  }};
+  progs.push(me); return me;
+}
+const tri = () => gl.drawArrays(gl.TRIANGLES, 0, 3);
+function texture(w, h, fmt, o = {}){
+  const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+  gl.texStorage2D(gl.TEXTURE_2D, o.mip ? Math.floor(Math.log2(Math.max(w, h))) + 1 : 1, fmt, w, h);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, o.mip ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, o.rep ? gl.REPEAT : gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  return t;
+}
+function target(w, h, fmt, o){
+  const t = texture(w, h, fmt, o), f = gl.createFramebuffer();
+  gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
+  gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT);
+  return {t, f, w, h, free(){ gl.deleteTexture(t); gl.deleteFramebuffer(f); }};
+}
+const into = r => { gl.bindFramebuffer(gl.FRAMEBUFFER, r ? r.f : null); gl.viewport(0, 0, r ? r.w : cv.width, r ? r.h : cv.height); };
+const randomizer = s => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+
+/* Kenarları kesintisiz birleşen 2B fraktal gürültü; kanallar 5, 3, 4 ve 2 oktavlık (inceler titremesin diye) */
+function noiseTile(){
+  const rnd = randomizer(11);
+  const N = 512, d = new Uint8Array(N * N * 4), a = new Float32Array(N * N);
+  for (let c = 0; c < 4; c++) {
+    a.fill(0);
+    for (let o = 0, n = 8, amp = 1; o < [5, 3, 4, 2][c]; o++, n *= 2, amp *= .56) {
+      const g = Float32Array.from({length: n * n * 2}, (_, i) => i), L = N / n;
+      for (let i = 0; i < n * n; i++) { const t = rnd() * TAU; g[i * 2] = Math.cos(t); g[i * 2 + 1] = Math.sin(t); }
+      for (let y = 0; y < N; y++) { const v = y / L, j = Math.floor(v), fy = v - j, wy = fy * fy * fy * (fy * (fy * 6 - 15) + 10), j0 = j * n, j1 = ((j + 1) % n) * n;
+        for (let x = 0; x < N; x++) { const u = x / L, i = Math.floor(u), fx = u - i, wx = fx * fx * fx * (fx * (fx * 6 - 15) + 10), i1 = (i + 1) % n;
+          const p = (j0 + i) * 2, q = (j0 + i1) * 2, r = (j1 + i) * 2, w = (j1 + i1) * 2;
+          const A = g[p] * fx + g[p + 1] * fy, B = g[q] * (fx - 1) + g[q + 1] * fy, C = g[r] * fx + g[r + 1] * (fy - 1), D = g[w] * (fx - 1) + g[w + 1] * (fy - 1);
+          const k = A + (B - A) * wx; a[y * N + x] += amp * (k + (C + (D - C) * wx - k) * wy); } }
+    }
+    let v = 0; for (const q of a) v += q * q; v = Math.sqrt(v / a.length);
+    for (let i = 0; i < a.length; i++) d[i * 4 + c] = Math.max(0, Math.min(255, 127.5 + 127.5 * a[i] / (2.8 * v)));
+  }
+  const t = texture(N, N, gl.RGBA8, {rep: true}); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
+  gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, N, N, gl.RGBA, gl.UNSIGNED_BYTE, d);
+  return t;
+}
+
+/* Halka dokusu: C, B, Cassini boşluğu, A, Encke, F */
+function ringTile(){
+  const rnd = randomizer(3);
+  const W = 1024, d = new Uint8Array(W * 4), n = [5, 13, 34, 90, 230].map(f => ({f, v: Array.from({length: f + 2}, rnd)}));
+  const st = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
+  for (let i = 0; i < W; i++) {
+    const r = 1.2 + i / (W - 1) * 1.15; let q = 0, am = .34;
+    for (const {f, v} of n) { const x = i / W * f, j = Math.floor(x), u = x - j; q += am * (v[j] + (v[j + 1] - v[j]) * u * u * (3 - 2 * u)); am *= .78; }
+    q = q / 1.05;
+    const C = st(1.235, 1.27, r) * (1 - st(1.515, 1.535, r)), B = st(1.515, 1.545, r) * (1 - st(1.938, 1.95, r)), D = st(1.938, 1.95, r) * (1 - st(2.018, 2.03, r)), A = st(2.018, 2.03, r) * (1 - st(2.262, 2.272, r)), E = 1 - .92 * Math.exp(-(((r - 2.214) / .0045) ** 2)), F = Math.exp(-(((r - 2.318) / .006) ** 2));
+    const a = C * (.10 + .32 * q * q) + B * (.62 + .42 * q) + D * (.05 + .10 * q) + A * (.42 + .34 * q) * E + F * .28;
+    const m = .72 + .5 * q, c = [.80, .71, .58].map((k, z) => (C * [.52, .46, .40][z] + B * k + D * .5 * k + A * [.70, .64, .55][z] + F * .7 + .0001) / (C + B + D + A + F + .0001) * m);
+    d.set([...c.map(k => Math.min(255, k * 255)), Math.min(250, a * 255)], i * 4);
+  }
+  const t = texture(W, 1, gl.RGBA8, {mip: true}); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, W, 1, gl.RGBA, gl.UNSIGNED_BYTE, d); gl.generateMipmap(gl.TEXTURE_2D); return t;
+}
+/* Kara maskesi: Natural Earth (kamu malı), 720×360, 1 bit */
+const LAND = 'data:image/png;base64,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';
+
+/* Kaya geometrisi: bir kez bölünmüş ikosahedron, binlerce kopya */
+function ico(n){
+  const t = (1 + Math.sqrt(5)) / 2; let v = [-1,t,0,1,t,0,-1,-t,0,1,-t,0,0,-1,t,0,1,t,0,-1,-t,0,1,-t,t,0,-1,t,0,1,-t,0,-1,-t,0,1], f = [0,11,5,0,5,1,0,1,7,0,7,10,0,10,11,1,5,9,5,11,4,11,10,2,10,7,6,7,1,8,3,9,4,3,4,2,3,2,6,3,6,8,3,8,9,4,9,5,2,4,11,6,2,10,8,6,7,9,8,1];
+  for (; n > 0; n--) { const m = {}, g = [], mid = (a, b) => { const k = a < b ? a + '_' + b : b + '_' + a; if (m[k] == null) { m[k] = v.length / 3; for (let i = 0; i < 3; i++) v.push((v[a*3+i] + v[b*3+i]) / 2); } return m[k]; };
+    for (let i = 0; i < f.length; i += 3) { const [a, b, c] = [f[i], f[i+1], f[i+2]], d = mid(a, b), e = mid(b, c), h = mid(c, a); g.push(a,d,h, d,b,e, h,e,c, d,e,h); } f = g; }
+  for (let i = 0; i < v.length; i += 3) { const l = Math.hypot(v[i], v[i+1], v[i+2]); v[i] /= l; v[i+1] /= l; v[i+2] /= l; }
+  return {v: new Float32Array(v), f: new Uint16Array(f)};
+}
+function rocks(){
+  const rnd = randomizer(5);
+  const gs = () => Math.sqrt(-2 * Math.log(1 - rnd())) * Math.cos(TAU * rnd());
+  const big = [], small = [];
+  const put = (a, th, e, size, inc) => (size > .05 ? big : small).push(a, th, e, rnd() * TAU, size, rnd(), inc, (rnd() - .5) * 1.4);
+  const size = (lo, hi, p) => lo * Math.pow(1 - rnd() * (1 - Math.pow(lo / hi, p)), -1 / p);
+  // Kuşak: [yarıçap, genişlik, aile sayısı, kaya sayısı, en küçük, en büyük, yayılma]
+  // Aynı ailenin kayaları aynı yarı büyük eksende: kümeler zamanla dağılmaz.
+  for (const [a0, w, fam, n, lo, hi, sp, p] of [[9.2,.62,44,4200,.017,.105,.30,2.5],[6.2,.17,26,1500,.012,.055,.26,2.5],[13,1.3,34,650,.016,.08,.3,2.3],[23.5,2.2,40,1100,.022,.14,.25,2.2]]) {
+    const F = Array.from({length: fam}, () => ({a: a0 + gs() * w * .55, t: rnd() * TAU, m: Math.pow(rnd(), 1.6) + .06, s: sp * (.35 + rnd())}));
+    const tot = F.reduce((q, f) => q + f.m, 0);
+    for (let i = 0; i < n; i++) {
+      if (rnd() < .2) { put(a0 + gs() * w * .8, rnd() * TAU, Math.abs(gs()) * .02, size(lo, hi, p), gs() * .013 * a0); continue; }
+      let k = rnd() * tot, f = F[0]; for (f of F) if ((k -= f.m) <= 0) break;
+      put(f.a, f.t + gs() * f.s, Math.abs(gs()) * .026, size(lo, hi, p), gs() * .012 * a0);
+    }
+  }
+  const all = [...big, ...small], n = all.length / 8, A = new Float32Array(128 * 64 * 4), B = new Float32Array(128 * 64 * 4);
+  for (let i = 0; i < n; i++) { A.set(all.slice(i * 8, i * 8 + 4), i * 4); B.set(all.slice(i * 8 + 4, i * 8 + 8), i * 4); }
+  const put32 = d => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, 128, 64, 0, gl.RGBA, gl.FLOAT, d); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST); return t; };
+  const fog = target(128, 64, HDR), lit = texture(128, 64, HDR);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, fog.f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT1, gl.TEXTURE_2D, lit, 0); gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);
+  return {a: put32(A), b: put32(B), fog, lit, sets: [[ico(3), 0, big.length / 8], [ico(1), big.length / 8, small.length / 8]].map(([g, first, m]) => {
+    const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, g.v, gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, g.f, gl.STATIC_DRAW);
+    return {vao, n: g.f.length, m, first};
+  })};
+}
+
+/* ───────── Tamponlar ───────── */
+let R = null, HDR, MSAA = 0;
+function resize(W, H){
+  if (R) { if (R.W === W && R.H === H) return; [R.low, ...R.h, R.res, ...R.bl].forEach(x => x.free()); gl.deleteRenderbuffer(R.c); gl.deleteRenderbuffer(R.z); gl.deleteFramebuffer(R.f); }
+  cv.width = W; cv.height = H;
+  const D = CFG.ds || .5;
+  R = {W, H, low: target(Math.ceil(W * D), Math.ceil(H * D), HDR), h: [target(W, H, HDR), target(W, H, HDR)], res: target(W, H, HDR), bl: [], f: gl.createFramebuffer(), c: gl.createRenderbuffer(), z: gl.createRenderbuffer()};
+  gl.bindFramebuffer(gl.FRAMEBUFFER, R.f);
+  gl.bindRenderbuffer(gl.RENDERBUFFER, R.c); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, MSAA, HDR, W, H); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, R.c);
+  gl.bindRenderbuffer(gl.RENDERBUFFER, R.z); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, MSAA, gl.DEPTH_COMPONENT24, W, H); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, R.z);
+  for (let w = W >> 1, h = H >> 1; Math.min(w, h) > 4 && R.bl.length < 7; w >>= 1, h >>= 1) R.bl.push(target(w, h, HDR));
+  fresh = true;
+}
+
+/* ───────── Durum ───────── */
+const CALM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let T = 0, speed = 1, playing = !CALM, fresh = true, frameNo = 0, mapTime = NaN, cam, prev, G; // G: programlar, dokular, kayalar
+const clear = {p: [0, 0, 0, 1], k: 0};
+const V = {sub: (a, b) => [a[0]-b[0], a[1]-b[1], a[2]-b[2]], add: (a, b, k = 1) => [a[0]+b[0]*k, a[1]+b[1]*k, a[2]+b[2]*k], dot: (a, b) => a[0]*b[0]+a[1]*b[1]+a[2]*b[2],
+  norm: a => { const l = Math.hypot(...a); return a.map(x => x / l); }, cross: (a, b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]]};
+function lookFrom(target, az, el, dist, tanx){
+  const c = V.add(target, [Math.sin(az)*Math.cos(el), Math.sin(el), Math.cos(az)*Math.cos(el)], dist), fw = V.norm(V.sub(target, c)), rt = V.norm(V.cross(fw, [0, 1, 0]));
+  return {uCam: c, uFw: fw, uRt: rt, uUp: V.cross(rt, fw), uTan: [tanx, tanx * R.H / R.W]};
+}
+function bodyMatrix(b){ // eksen eğikliği ve kendi çevresinde dönüş
+  const y = b.tilt * DEG, d = b.dir * DEG, n = [Math.sin(y)*Math.cos(d), Math.cos(y), Math.sin(y)*Math.sin(d)];
+  const x = V.norm(V.cross(Math.abs(n[1]) < .98 ? [0, 1, 0] : [1, 0, 0], n)), z = V.cross(x, n), s = (b.faz || 0) - T / b.spin * TAU, c = Math.cos(s), q = Math.sin(s);
+  b.n = n; return [...x.map((v, i) => v*c + z[i]*q), ...n, ...x.map((v, i) => -v*q + z[i]*c)];
+}
+function moveBodies(){
+  for (const b of BODIES) { b.ang = b.th * DEG + omega(b.a) * T; b.pos = [b.a * Math.cos(b.ang), 0, -b.a * Math.sin(b.ang)]; b.M = bodyMatrix(b); }
+  SUN.pos = [0, 0, 0]; SUN.ang = 0;
+}
+const halton = (i, b) => { let f = 1, r = 0; while (i > 0) { f /= b; r += f * (i % b); i = Math.floor(i / b); } return r; };
+
+/* ───────── Bir karenin çizimi ───────── */
+const AIR = [[0,0,0,0], [1,.84,.55,.9], [.34,.62,1,1.5], [.95,.62,.42,.35], [.9,.72,.55,.28], [.95,.82,.58,.3], [.55,.9,1,.8], [.30,.52,1,1.1], [0,0,0,0]], BUMP = [.055, 0, 0, .05, 0, 0, 0, 0, .06];
+function render(dt, fade = 1, dustOnly = false){
+  frameNo++;
+  const low = R.low, jit = [(halton(frameNo % 16 + 1, 2) - .5) / low.w, (halton(frameNo % 16 + 1, 3) - .5) / low.h], sat = BODIES[5];
+  gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.bindVertexArray(G.none);
+  if (T !== mapTime && (Q.k > .7 || frameNo % 2 || mapTime !== mapTime)) { // toz haritası yalnızca zaman aktığında yenilenir
+    mapTime = T;
+    into(G.mapA); G.map.use({uNoise: G.noise, uT: T}); tri();
+    into(G.mapB); G.light.use({uA: G.mapA.t}); tri();
+    gl.bindTexture(gl.TEXTURE_2D, G.mapB.t); gl.generateMipmap(gl.TEXTURE_2D);
+  }
+  const C = {...cam, uClear: clear.p, uClearK: clear.k, uMap: G.mapB.t, uOcc: BODIES.flatMap(b => [...b.pos, b.R]), uRing: sat.n, uT: T, uRes: [R.W, R.H]};
+  into(low); G.dust.use({...C, uPx: 2 * cam.uTan[1] / low.h, uJit: jit, uFrame: frameNo % 64}); tri();
+  R.h.reverse(); const p = prev || cam;
+  into(R.h[0]); G.hist.use({...cam, uCur: low.t, uOld: R.h[1].t, uJit: jit, uLow: [low.w, low.h], pCam: p.uCam, pRt: p.uRt, pUp: p.uUp, pFw: p.uFw, pTan: p.uTan, uDt: dt, uMix: fresh ? 1 : clamp(.07 + Math.abs(dt) * .12, .07, .3)}); tri();
+  fresh = false; prev = cam; if (dustOnly) return;
+
+  C.uPx = 2 * cam.uTan[1] / R.H;
+  into(G.rocks.fog); G.rocklit.use({...C, uRA: G.rocks.a, uRB: G.rocks.b}); tri();
+  gl.bindFramebuffer(gl.FRAMEBUFFER, R.f); gl.viewport(0, 0, R.W, R.H); gl.clearDepth(1); gl.depthMask(true); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  G.back.use({...C, uDust: R.h[0].t}); tri();
+  gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  const quad = () => gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  G.sun.use({...C, uP: [0, 0, 0], uR: SUN_R, uPad: 1, uDust: R.h[0].t}); quad();
+  const m = T / 95 * TAU + 3.6, cm = Math.cos(m), sm = Math.sin(m), e = BODIES[2].pos;
+  const list = [...BODIES, {pos: [e[0] + .52 * cm, .05 * sm, e[2] - .52 * sm], R: .078, M: [cm, 0, -sm, 0, 1, 0, sm, 0, cm]}]; // sonuncusu Ay
+  list.forEach((b, i) => { G.ball.use({...C, uP: b.pos, uR: b.R, uPad: AIR[i][3] ? 1.14 : 1, uSq: b.sq || 1, uM: b.M, uId: i, uTex: G.skins[i], uRingT: G.ring, uAir: AIR[i], uBump: BUMP[i]}); quad(); });
+  gl.disable(gl.BLEND);
+  for (const k of G.rocks.sets) { G.rock.use({...C, uRA: G.rocks.a, uRB: G.rocks.b, uFog: G.rocks.fog.t, uLit: G.rocks.lit, uFirst: k.first}); gl.bindVertexArray(k.vao); gl.drawElementsInstanced(gl.TRIANGLES, k.n, gl.UNSIGNED_SHORT, 0, k.m); }
+  gl.bindVertexArray(G.none);
+  gl.enable(gl.BLEND); gl.depthMask(false); G.rings.use({...C, uP: sat.pos, uR: sat.R, uRingT: G.ring}); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 322); gl.depthMask(true);
+  gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST);
+  gl.bindFramebuffer(gl.READ_FRAMEBUFFER, R.f); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, R.res.f);
+  gl.blitFramebuffer(0, 0, R.W, R.H, 0, 0, R.W, R.H, gl.COLOR_BUFFER_BIT, gl.NEAREST);
+
+  let src = R.res; // ışıma: küçült, sonra toplayarak büyüt
+  for (const b of R.bl) { into(b); G.down.use({uS: src.t, uTx: [1 / src.w, 1 / src.h]}); tri(); src = b; }
+  gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
+  for (let i = R.bl.length - 1; i > 0; i--) { into(R.bl[i-1]); G.up.use({uS: R.bl[i].t, uTx: [1 / R.bl[i].w, 1 / R.bl[i].h], uK: 1}); tri(); }
+  gl.disable(gl.BLEND);
+  into(null); G.end.use({uS: R.res.t, uB: R.bl[0].t, uFade: fade, uFrame: frameNo % 64, uRes: [R.W, R.H]}); tri();
+}
+
+/* ───────── Kamera ───────── */
+// Açılış kadrajı ekran oranına göre değişir: yatayda gezegenler sağa dizilir, dikeyde yukarı doğru uzaklaşır.
+function home(){
+  const a = innerWidth / innerHeight, t = clamp((Math.log(a) - Math.log(.5)) / (Math.log(1.6) - Math.log(.5)), 0, 1);
+  return {x: mix(4.6, 7.64, t), az: mix(-62, 0, t) * DEG, el: mix(40, 20, t) * DEG, d: 43, tan: a > 2.2 ? .1316 * a : mix(.2, .2896, t)};
+}
+const eye = {f: -1, az: 0, el: 0, d: 1, go: null}, now = {x: 0, y: 0, z: 0, az: 0, el: 0, l: 0}; // eye: istenen, now: ekrandaki
+const vel = {az: 0, el: 0}, bodyOf = i => i === 8 ? SUN : BODIES[i];
+const zoomRange = () => eye.f < 0 ? [14, 95] : eye.f === 8 ? [6, 60] : [bodyOf(eye.f).R * 3.2, bodyOf(eye.f).R * 70];
+function wanted(){
+  if (eye.f < 0) return {x: home().x, y: 0, z: 0, az: eye.az, el: eye.el, l: Math.log(eye.d)};
+  const b = bodyOf(eye.f); return {x: b.pos[0], y: 0, z: b.pos[2], az: eye.az + b.ang, el: eye.el, l: Math.log(eye.d)};
+}
+function focus(i, first){
+  const h = home(), b = i >= 0 && bodyOf(i), w = clamp(innerWidth / innerHeight, .45, 1);
+  eye.f = i; vel.az = vel.el = 0;
+  if (!b) { Object.assign(eye, {az: h.az, el: h.el, d: h.d}); ratio = innerWidth / innerHeight; }
+  else if (i === 8) Object.assign(eye, {az: .2, el: 13 * DEG, d: mix(25, 21, w)});
+  else Object.assign(eye, {az: -30 * DEG, el: 15 * DEG, d: b.R * (i === 5 ? mix(23, 18, w) : mix(12.5, 11.5, w))});
+  if (!first) eye.go = {...now, t: 0, s: CALM ? .01 : 2.6};
+  $('ad').textContent = b ? b.ad : 'Güneş sistemi';
+  $('yazi').textContent = b ? b.y : 'Boyutlar ve uzaklıklar ölçekli değil; hız oranları Kepler yasasına uyar.';
+  $('genel').hidden = !b; document.body.classList.toggle('odak', !!b); $('etiket').style.opacity = 0;
+  document.querySelectorAll('#gok button').forEach(q => q.setAttribute('aria-pressed', +q.dataset.i === i));
+}
+function moveCamera(dt, t){
+  eye.az += vel.az * dt; eye.el = clamp(eye.el + vel.el * dt, 4 * DEG, 86 * DEG);
+  const k = Math.exp(-dt * 4.2); if (!drag) { vel.az *= k; vel.el *= k; }
+  const g = wanted(), q = eye.go;
+  if (q) {
+    q.t = Math.min(1, q.t + dt / q.s); const e = q.t * q.t * q.t * (q.t * (q.t * 6 - 15) + 10), d = Math.atan2(Math.sin(g.az - q.az), Math.cos(g.az - q.az));
+    for (const n of ['x', 'y', 'z', 'el', 'l']) now[n] = mix(q[n], g[n], e);
+    now.az = q.az + d * e; if (q.t >= 1) eye.go = null;
+  } else { const s = 1 - Math.exp(-dt * 14); for (const n of ['x', 'y', 'z']) now[n] = g[n]; now.az = g.az; now.el = mix(now.el, g.el, s); now.l = mix(now.l, g.l, s); }
+  const on = eye.f >= 0 && eye.f < 8, c = 1 - Math.exp(-dt * 2.4); // odaktaki gezegenin çevresindeki toz seyrelir
+  if (on) { const b = bodyOf(eye.f); if (clear.k < .02 || clear.i === eye.f) { clear.i = eye.f; clear.p = [...b.pos, b.R * 5.2]; clear.k += (.94 - clear.k) * c; } else clear.k *= 1 - c * 2; }
+  else clear.k *= 1 - c;
+  if (clear.i != null && !(on && clear.i === eye.f)) clear.p = [...bodyOf(clear.i).pos, bodyOf(clear.i).R * 5.2];
+  const sway = CALM ? 0 : 1;
+  cam = lookFrom([now.x, now.y, now.z], now.az + sway * Math.sin(t * .09) * .014, clamp(now.el + sway * Math.sin(t * .067) * .007, .05, 1.52), Math.exp(now.l), home().tan);
+}
+const project = p => { const d = V.sub(p, cam.uCam), w = V.dot(d, cam.uFw); return {w, x: (V.dot(d, cam.uRt) / cam.uTan[0] / w * .5 + .5) * innerWidth, y: (.5 - V.dot(d, cam.uUp) / cam.uTan[1] / w * .5) * innerHeight}; };
+function pick(x, y, slack){
+  let best = null; [...BODIES, SUN].forEach((b, i) => { const s = project(b.pos); if (s.w < 0) return;
+    const r = b.R / s.w / cam.uTan[0] * innerWidth / 2, d = Math.hypot(s.x - x, s.y - y); if (d < r + (i === 8 ? 0 : slack) && (!best || s.w < best.w || best.i === 8)) best = {i, w: s.w, x: s.x, y: s.y, r}; });
+  return best;
+}
+
+/* ───────── Dokunma, fare, klavye ───────── */
+let drag = null; const touches = new Map();
+const spread = () => { const [a, b] = [...touches.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
+const zoom = k => { const [a, b] = zoomRange(); eye.d = clamp(eye.d * k, a, b); };
+cv.addEventListener('pointerdown', e => {
+  wake(); cv.setPointerCapture(e.pointerId); touches.set(e.pointerId, {x: e.clientX, y: e.clientY});
+  if (touches.size === 1) { drag = {x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t: performance.now(), moved: false}; vel.az = vel.el = 0; }
+  else if (touches.size === 2) { drag = {pinch: spread(), moved: true}; }
+});
+cv.addEventListener('pointermove', e => {
+  const q = touches.get(e.pointerId);
+  if (!q) { if (e.pointerType === 'mouse') { wake(); hover(e.clientX, e.clientY); } return; }
+  q.x = e.clientX; q.y = e.clientY;
+  if (touches.size === 2) { const s = spread(); if (drag && drag.pinch) zoom(drag.pinch / s); drag = {pinch: s, moved: true}; return; }
+  if (!drag || drag.pinch) return;
+  if (!drag.moved && Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < 7) return;
+  if (!drag.moved) { drag.moved = true; cv.classList.add('tut'); $('etiket').style.opacity = 0; }
+  const n = performance.now(), h = Math.max(.008, (n - drag.t) / 1000), k = 3.4 / Math.min(innerWidth, innerHeight), dx = -(e.clientX - drag.x) * k, dy = (e.clientY - drag.y) * k * .8;
+  eye.az += dx; eye.el = clamp(eye.el + dy, 4 * DEG, 86 * DEG);
+  vel.az = mix(vel.az, dx / h, .35); vel.el = mix(vel.el, dy / h, .35); drag.x = e.clientX; drag.y = e.clientY; drag.t = n; drag.v = true;
+});
+const release = e => {
+  if (!touches.delete(e.pointerId)) return; cv.classList.remove('tut');
+  if (touches.size) { const [q] = touches.values(); drag = {x: q.x, y: q.y, sx: q.x, sy: q.y, t: performance.now(), moved: true}; return; }
+  if (drag && !drag.moved && e.type === 'pointerup') { const b = pick(e.clientX, e.clientY, e.pointerType === 'mouse' ? 8 : 24); if (b && b.i !== eye.f) focus(b.i); }
+  if (drag && performance.now() - drag.t > 90) vel.az = vel.el = 0;
+  vel.az = clamp(vel.az, -4, 4); vel.el = clamp(vel.el, -3, 3); drag = null;
+};
+cv.addEventListener('pointerup', release); cv.addEventListener('pointercancel', release);
+cv.addEventListener('wheel', e => { e.preventDefault(); wake(); zoom(Math.exp(clamp(e.deltaY * (e.deltaMode ? 20 : 1), -160, 160) * .0016)); }, {passive: false});
+for (const n of ['gesturestart', 'gesturechange']) addEventListener(n, e => e.preventDefault(), {passive: false}); // iOS sayfayı yakınlaştırmasın
+function hover(x, y){
+  const b = cam && pick(x, y, 8), l = $('etiket'); cv.classList.toggle('sec', !!b && b.i !== eye.f);
+  if (b && b.i !== eye.f) { l.textContent = bodyOf(b.i).ad; l.style.transform = `translate(${Math.round(clamp(b.x + b.r * .75 + 10, 8, innerWidth - 80))}px,${Math.round(Math.max(8, b.y - b.r * .75 - 26))}px)`; l.style.opacity = 1; } else l.style.opacity = 0;
+}
+const PLAY = 'M8 5v14l11-7z', PAUSE = 'M7 5h3.6v14H7zM13.4 5H17v14h-3.6z';
+function setPlaying(v){ playing = v; $('oynatP').setAttribute('d', v ? PAUSE : PLAY); $('oynat').setAttribute('aria-label', v ? 'Duraklat' : 'Oynat'); wake(); }
+$('oynat').onclick = () => setPlaying(!playing);
+$('hiz').oninput = e => { speed = 10 ** +e.target.value; $('hizD').textContent = (speed < 9.95 ? speed.toFixed(1).replace('.0', '').replace('.', ',') : Math.round(speed)) + '×'; if (!playing) setPlaying(true); wake(); };
+$('genel').onclick = () => focus(-1);
+if (document.fullscreenEnabled) { $('tam').hidden = false; $('tam').onclick = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => { $('tam').hidden = true; }); }
+$('gok').innerHTML = [[SUN, 8], ...BODIES.map((b, i) => [b, i])].map(([b, i]) => `<button id="g${i}" data-i="${i}" aria-pressed="false" aria-label="${b.ad}"><i class="${i === 5 ? 'halka' : ''}" style="--s:${b.s}px${b.c ? `;--c1:${b.c[0]};--c2:${b.c[1]}` : ''}"></i><span>${b.ad}</span></button>`).join('');
+$('gok').onclick = e => { const q = e.target.closest('button'); if (q) { const i = +q.dataset.i; focus(i === eye.f ? -1 : i); } };
+addEventListener('keydown', e => {
+  wake(); if (e.target.id === 'hiz' || e.metaKey || e.ctrlKey || e.altKey) return; const k = e.key;
+  if (k === ' ' && e.target.tagName !== 'BUTTON') setPlaying(!playing);
+  else if (k >= '1' && k <= '8') focus(+k - 1); else if (k === '9') focus(8); else if (k === '0' || k === 'Escape') focus(-1);
+  else if (k === 'ArrowLeft') vel.az = -.9; else if (k === 'ArrowRight') vel.az = .9; else if (k === 'ArrowUp') vel.el = .6; else if (k === 'ArrowDown') vel.el = -.6;
+  else if (k === '+' || k === '=') zoom(.88); else if (k === '-') zoom(1.14); else return;
+  e.preventDefault();
+});
+/* Dokunulmadığında arayüz kaybolur, sahne yalnız kalır */
+let quiet = 0; function wake(){ document.body.classList.remove('sessiz'); clearTimeout(quiet); quiet = setTimeout(() => { if (playing && !document.querySelector('.ui :focus-visible')) { document.body.classList.add('sessiz'); $('etiket').style.opacity = 0; } }, 5500); }
+document.addEventListener('focusin', wake); $('alt').addEventListener('pointermove', wake);
+
+/* ───────── Kalite: kare süresine göre çözünürlük ───────── */
+const Q = {k: CFG.q || 1, top: 1, n: 0, sum: 0, good: 0, lim: 23, was: 0, old: 1};
+function fit(){
+  const d = Math.min(devicePixelRatio || 1, 2.5), W = innerWidth * d, H = innerHeight * d, max = matchMedia('(pointer:coarse)').matches ? 1.35e6 : 2.5e6, k = Math.min(1, Math.sqrt(max / (W * H))) * Q.k;
+  resize(Math.max(160, Math.round(W * k / 2) * 2), Math.max(160, Math.round(H * k / 2) * 2));
+}
+function tune(ms){
+  if (ms > 400) return; // sekme arka plandaydı
+  if (++Q.n <= 12) return; Q.sum += ms; if (Q.n < 52) return;
+  const a = Q.sum / 40; Q.n = Q.sum = 0;
+  if (Q.was && a > Q.was * .93 && a < 36) { Q.k = Q.old; Q.top = 1; Q.lim = 38; Q.was = 0; return fit(); } // küçültmek işe yaramadı: ekran zaten 30 karede (düşük güç modu)
+  Q.was = 0;
+  if (a > Q.lim && Q.k > .42) { Q.was = a; Q.old = Q.k; Q.top = Q.k * .97; Q.k = Math.max(.42, Q.k * (a > 45 ? .68 : .84)); Q.good = 0; fit(); }
+  else if (a < 17.6 && Q.k < Q.top * .9 && ++Q.good > 5) { Q.k = Math.min(Q.top, Q.k * 1.12); Q.good = 0; fit(); }
+}
+let ratio = 0; // kadrajın kurulduğu ekran oranı; küçük boyut oynamaları kamerayı sıfırlamasın
+const shown = () => innerWidth > 0 && innerHeight > 0;
+addEventListener('resize', () => { if (!G || !R || !shown()) return; fit(); if (eye.f < 0 && !drag && Math.abs(Math.log(innerWidth / innerHeight / ratio)) > .15) { const h = home(); Object.assign(eye, {az: h.az, el: h.el}); ratio = innerWidth / innerHeight; } });
+
+/* ───────── Döngü ───────── */
+let last = 0, clock = 0, still = 0;
+function frame(t){
+  requestAnimationFrame(frame);
+  const ms = t - last; last = t; if (!shown()) return; const dt = clamp(ms / 1000, 0, .1); clock += dt; if (clock > 1.2) tune(ms);
+  const sim = playing ? dt * speed : 0; T += sim; moveBodies(); moveCamera(dt, clock);
+  // hiçbir şey kıpırdamıyorsa pil harcanmaz
+  const key = [T, R.W, R.H, ...cam.uCam, ...cam.uFw, clear.k > .001 ? clear.k.toFixed(4) : 0].join(); still = key === frame.key ? still + 1 : 0; frame.key = key; if (still > 45) return;
+  render(sim, Math.min(1, clock / 1.8) ** 2);
+}
+function start(){
+  moveBodies(); fit(); const h = home(); focus(-1, true); Object.assign(now, wanted());
+  if (!CALM) { Object.assign(now, {az: h.az - .30, el: h.el + .16, l: Math.log(h.d * 1.3)}); eye.go = {...now, t: 0, s: 6}; }
+  $('yazi').textContent = matchMedia('(pointer:coarse)').matches ? 'Döndürmek için sürükle, yaklaşmak için kıstır. Bir gezegene dokun, yanına git.' : 'Döndürmek için sürükle, yaklaşmak için kaydır. Bir gezegene tıkla, yanına git.';
+  setPlaying(playing); $('yukle').classList.add('bitti'); last = performance.now(); requestAnimationFrame(frame);
+}
+
+/* ───────── Açılış: gölgelendiriciler arka planda derlenir, gezegenler sırayla işlenir ───────── */
+const wait = () => new Promise(r => setTimeout(r, CFG.test ? 0 : 16));
+async function boot(){
+  if (!gl) return fail('Bu sahne WebGL 2 istiyor. Güncel bir Safari, Chrome ya da Firefox ile açmayı dene.');
+  gl.getExtension('EXT_color_buffer_float'); gl.getExtension('EXT_color_buffer_half_float');
+  const ani = gl.getExtension('EXT_texture_filter_anisotropic'), par = gl.getExtension('KHR_parallel_shader_compile');
+  HDR = gl.RGBA16F; { const t = target(4, 4, HDR); if (CFG.ldr || gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) HDR = gl.RGBA8; t.free(); }
+  MSAA = CFG.msaa ?? Math.min(4, Math.max(0, ...(gl.getInternalformatParameter(gl.RENDERBUFFER, HDR, gl.SAMPLES) || [])));
+  cv.addEventListener('webglcontextlost', e => { e.preventDefault(); $('yukle').classList.remove('bitti'); fail('Ekran kartı bağlantısı koptu, sahne yeniden açılıyor.'); });
+  cv.addEventListener('webglcontextrestored', () => location.reload());
+  const land = new Image(); land.src = LAND; await land.decode();
+  const P = {map: program(VS_FULL, FS_MAP), light: program(VS_FULL, FS_LIGHT), dust: program(VS_FULL, FS_DUST.replace('STEPS', 24)), hist: program(VS_FULL, FS_HIST), back: program(VS_FULL, FS_BACK), sun: program(VS_BALL, FS_SUN), ball: program(VS_BALL, FS_BALL), rings: program(VS_RING, FS_RING), rocklit: program(VS_FULL, FS_ROCKLIT), rock: program(VS_ROCK, FS_ROCK), down: program(VS_FULL, FS_DOWN), up: program(VS_FULL, FS_UP), end: program(VS_FULL, FS_END)}, bakeP = program(VS_FULL, FS_BAKE);
+  const total = progs.length + 9; let done = 0; const step = () => { $('yukleC').style.transform = `scaleX(${++done / total})`; };
+  for (const p of progs) { while (par && !gl.getProgramParameter(p.p, par.COMPLETION_STATUS_KHR)) await wait(); p.open(); step(); await wait(); }
+  const none = gl.createVertexArray(); gl.bindVertexArray(none);
+  const landT = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, landT); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, gl.RED, gl.UNSIGNED_BYTE, land);
+  for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.REPEAT], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+  const skins = [], sizes = [1024, 1024, 2048, 2048, 2048, 1024, 512, 1024, 1024];
+  for (let i = 0; i < 9; i++) {
+    const w = Math.round(sizes[i] * (CFG.tex || 1)), t = target(w, w >> 1, gl.RGBA8, {rep: true, mip: true});
+    into(t); bakeP.use({uId: i, uLand: landT}); tri(); gl.bindTexture(gl.TEXTURE_2D, t.t); gl.generateMipmap(gl.TEXTURE_2D);
+    if (ani) gl.texParameterf(gl.TEXTURE_2D, ani.TEXTURE_MAX_ANISOTROPY_EXT, 4);
+    gl.deleteFramebuffer(t.f); skins.push(t.t); step(); await wait();
+  }
+  G = {...P, none, skins, noise: noiseTile(), ring: ringTile(), rocks: rocks(), mapA: target(1024, 2048, gl.RGBA8, {rep: true}), mapB: target(1024, 2048, gl.RGBA8, {rep: true, mip: true})};
+  gl.bindVertexArray(none);
+  if (!CFG.test) { while (!shown()) await wait(); return start(); }
+  window.__app = {ready: () => true, step(dt){ T += dt; moveBodies(); render(dt); return cv.toDataURL(); }, shot(o){ // deneme karesi
+    resize(o.W, o.H); T = o.t || 0; moveBodies(); clear.k = 0; const b = o.focus != null && bodyOf(o.focus);
+    if (b && o.focus < 8) { clear.k = .94; clear.p = [...b.pos, b.R * 5.2]; }
+    cam = lookFrom(b ? b.pos : o.target || [7.64, 0, 0], (o.az || 0) * DEG + (b ? b.ang : 0), (o.el ?? 20) * DEG, o.dist || 43, o.tanx || .2896); prev = null; fresh = true;
+    const n = o.n || 6; for (let i = 0; i < n; i++) render(0, 1, i < n - 1); gl.finish(); return 'err ' + gl.getError() + ' msaa ' + MSAA; }};
+}
+boot().catch(e => { console.error(e); fail('Sahne bu cihazda açılamadı. Sayfayı yenilemeyi dene.'); });
+}
+</script>
+</body>
+</html>
