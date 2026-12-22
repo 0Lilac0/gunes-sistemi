@@ -753,6 +753,7 @@ function focus(i, first){
   $('yazi').textContent = b ? b.y : 'Boyutlar ve uzaklıklar ölçekli değil; hız oranları Kepler yasasına uyar.';
   $('genel').hidden = !b; document.body.classList.toggle('odak', !!b); $('etiket').style.opacity = 0;
   document.querySelectorAll('#gok button').forEach(q => q.setAttribute('aria-pressed', +q.dataset.i === i));
+  wake(b ? 10000 : 0); // gezegenin yazısı okunacak kadar kalsın
 }
 function moveCamera(dt, t){
   eye.az += vel.az * dt; eye.el = clamp(eye.el + vel.el * dt, 4 * DEG, 86 * DEG);
@@ -829,13 +830,13 @@ addEventListener('keydown', e => {
   e.preventDefault();
 });
 /* Dokunulmadığında arayüz kaybolur, sahne yalnız kalır */
-let quiet = 0; function wake(){ document.body.classList.remove('sessiz'); clearTimeout(quiet); quiet = setTimeout(() => { if (playing && !document.querySelector('.ui :focus-visible')) { document.body.classList.add('sessiz'); $('etiket').style.opacity = 0; } }, 5500); }
-document.addEventListener('focusin', wake); $('alt').addEventListener('pointermove', wake);
+let quiet = 0; function wake(ms){ document.body.classList.remove('sessiz'); clearTimeout(quiet); quiet = setTimeout(() => { if (playing && !document.querySelector('.ui :focus-visible')) { document.body.classList.add('sessiz'); $('etiket').style.opacity = 0; } }, ms > 0 ? ms : 5500); }
+document.addEventListener('focusin', wake); for (const n of ['pointerdown', 'pointermove']) $('alt').addEventListener(n, wake);
 
 /* ───────── Kalite: kare süresine göre çözünürlük ───────── */
 const Q = {k: CFG.q || 1, top: 1, n: 0, sum: 0, good: 0, lim: 23, was: 0, old: 1};
 function fit(){
-  const d = Math.min(devicePixelRatio || 1, 2.5), W = innerWidth * d, H = innerHeight * d, max = matchMedia('(pointer:coarse)').matches ? 1.35e6 : 2.5e6, k = Math.min(1, Math.sqrt(max / (W * H))) * Q.k;
+  const d = Math.min(devicePixelRatio || 1, 2.5), W = innerWidth * d, H = innerHeight * d, max = matchMedia('(pointer:coarse)').matches ? 1.35e6 : 2.5e6, k = Math.max(Math.min(1, Math.sqrt(max / (W * H))) * Q.k, Math.min(1, 160 / Math.min(W, H))); // iki kenar da aynı oranda küçülsün, görüntü esnemesin
   resize(Math.max(160, Math.round(W * k / 2) * 2), Math.max(160, Math.round(H * k / 2) * 2));
 }
 function tune(ms){
